@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Disaster Rescue — Login</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  background: #0d1f3c;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+html { scroll-behavior: smooth; }
+.left-panel {
+  width: 55%;
+  background: linear-gradient(150deg, #0d1f3c 0%, #162a52 50%, #1e3a6e 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 60px 70px;
+  position: relative;
+  overflow: hidden;
+}
+.left-panel::before {
+  content: ''; position: absolute; width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(232,65,10,.15) 0%, transparent 70%);
+  top: -100px; right: -100px; border-radius: 50%;
+}
+.left-panel::after {
+  content: ''; position: absolute; width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(245,166,35,.08) 0%, transparent 70%);
+  bottom: -80px; left: -80px; border-radius: 50%;
+}
+.shield-icon {
+  width: 70px; height: 70px;
+  background: linear-gradient(135deg, #e8410a, #c13505);
+  border-radius: 20px; display: flex; align-items: center; justify-content: center;
+  font-size: 34px; color: #fff; margin-bottom: 36px;
+  box-shadow: 0 16px 40px rgba(232,65,10,.35); position: relative; z-index: 1;
+}
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 44px; font-weight: 800; color: #fff; line-height: 1.15;
+  margin-bottom: 16px; position: relative; z-index: 1;
+}
+.hero-title span { color: #e8410a; }
+.hero-sub {
+  font-size: 16px; color: rgba(255,255,255,.55);
+  line-height: 1.6; max-width: 420px; margin-bottom: 48px; position: relative; z-index: 1;
+}
+.stats-row {
+  display: flex; gap: 32px; position: relative; z-index: 1;
+}
+.stat-item { text-align: left; }
+.stat-num {
+  font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; color: #fff;
+}
+.stat-num span { color: #e8410a; }
+.stat-lbl { font-size: 12px; color: rgba(255,255,255,.4); text-transform: uppercase; letter-spacing: 1px; }
+.feature-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 48px; position: relative; z-index: 1; }
+.pill {
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.7);
+  padding: 6px 14px; border-radius: 20px;
+  font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px;
+}
+.pill i { color: #e8410a; }
+.right-panel {
+  flex: 1; background: #f0f4fb;
+  display: flex; align-items: center; justify-content: center; padding: 40px;
+}
+.login-card {
+  background: #fff; border-radius: 24px;
+  padding: 44px 40px; width: 100%; max-width: 420px;
+  box-shadow: 0 20px 60px rgba(13,31,60,.08);
+}
+.login-title {
+  font-family: 'Syne', sans-serif; font-size: 26px;
+  font-weight: 800; color: #0d1f3c; margin-bottom: 6px;
+}
+.login-sub { font-size: 14px; color: #6b7a99; margin-bottom: 32px; }
+.form-group { margin-bottom: 18px; }
+.form-label { display: block; font-size: 11px; font-weight: 600; color: #6b7a99; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 7px; }
+.input-wrapper { position: relative; }
+.input-wrapper i {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: #9aabbf; font-size: 16px;
+}
+.form-input {
+  width: 100%; padding: 12px 14px 12px 42px;
+  border: 1.5px solid #e0e6f0; border-radius: 12px;
+  font-family: 'DM Sans', sans-serif; font-size: 14px; color: #0d1f3c;
+  background: #f8fafd; outline: none; transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.form-input:focus {
+  border-color: #e8410a;
+  box-shadow: 0 0 0 3px rgba(232,65,10,.1);
+  background: #fff;
+}
+.role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px; }
+.role-btn {
+  padding: 10px 8px; border: 1.5px solid #e0e6f0; border-radius: 10px;
+  background: #f8fafd; text-align: center; cursor: pointer; transition: all .2s;
+}
+.role-btn:hover, .role-btn.selected {
+  border-color: #e8410a; background: #fff4f0;
+}
+.role-btn i { display: block; font-size: 18px; margin-bottom: 4px; color: #e8410a; }
+.role-btn span { font-size: 11px; font-weight: 600; color: #0d1f3c; }
+.login-btn {
+  width: 100%; padding: 14px;
+  background: linear-gradient(135deg, #e8410a, #c13505);
+  border: none; border-radius: 12px;
+  color: #fff; font-family: 'DM Sans', sans-serif;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+  transition: transform .15s, box-shadow .15s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-bottom: 20px; box-shadow: 0 8px 24px rgba(232,65,10,.3);
+}
+.login-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(232,65,10,.4); }
+.login-btn:active { transform: none; }
+.divider { text-align: center; font-size: 12px; color: #9aabbf; margin-bottom: 16px; position: relative; }
+.divider::before, .divider::after { content: ''; position: absolute; top: 50%; width: 38%; height: 1px; background: #e0e6f0; }
+.divider::before { left: 0; }
+.divider::after { right: 0; }
+.register-link { text-align: center; font-size: 13px; color: #6b7a99; }
+.register-link a { color: #e8410a; font-weight: 600; text-decoration: none; }
+.spinner {
+  display: none; width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,.3); border-top-color: #fff;
+  border-radius: 50%; animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-msg {
+  background: #fff0ec; border: 1px solid #ffd4c6;
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 13px; color: #e8410a; margin-bottom: 16px;
+  display: none; align-items: center; gap: 8px;
+}
+@media (max-width: 900px) { .left-panel { display: none; } .right-panel { background: #0d1f3c; } .login-card { box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="left-panel">
+  <div class="shield-icon"><i class="bi bi-shield-exclamation"></i></div>
+  <h1 class="hero-title">Smart Disaster<br><span>Rescue System</span></h1>
+  <p class="hero-sub">A full-stack disaster response dashboard connected to Neon PostgreSQL for secure reporting and rescue coordination.</p>
+  <div class="feature-pills">
+    <div class="pill"><i class="bi bi-exclamation-octagon-fill"></i> Disaster Tracking</div>
+    <div class="pill"><i class="bi bi-sos-circle-fill"></i> Emergency Requests</div>
+    <div class="pill"><i class="bi bi-people-fill"></i> Rescue Teams</div>
+    <div class="pill"><i class="bi bi-house-door-fill"></i> Relief Camps</div>
+    <div class="pill"><i class="bi bi-bar-chart-fill"></i> Analytics</div>
+    <div class="pill"><i class="bi bi-bell-fill"></i> Notifications</div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-item">
+      <div class="stat-num">35<span>K+</span></div>
+      <div class="stat-lbl">People Helped</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">5</div>
+      <div class="stat-lbl">Active Disasters</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">4</div>
+      <div class="stat-lbl">Relief Camps</div>
+    </div>
+  </div>
+</div>
+<div class="right-panel">
+  <div class="login-card">
+    <div class="login-title">Welcome Back 👋</div>
+    <div class="login-sub">Select your role, then sign in with email or your unique Member ID (ADM-, CTZ-, VOL-, RSC-)</div>
+    <div style="margin-bottom:20px">
+      <div class="form-label">Sign in as</div>
+      <div class="role-grid">
+        <div class="role-btn selected" data-role="admin" onclick="selectRole(this,'admin')">
+          <i class="bi bi-person-badge-fill"></i><span>Admin</span>
+        </div>
+        <div class="role-btn" data-role="citizen" onclick="selectRole(this,'citizen')">
+          <i class="bi bi-person-fill"></i><span>Citizen</span>
+        </div>
+        <div class="role-btn" data-role="rescue" onclick="selectRole(this,'rescue')">
+          <i class="bi bi-people-fill"></i><span>Rescue Team</span>
+        </div>
+        <div class="role-btn" data-role="volunteer" onclick="selectRole(this,'volunteer')">
+          <i class="bi bi-heart-fill"></i><span>Volunteer</span>
+        </div>
+      </div>
+    </div>
+    <div class="error-msg" id="errorMsg">
+      <i class="bi bi-exclamation-circle-fill"></i>
+      <span id="errorText">Invalid email or password.</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email or Member ID</label>
+      <div class="input-wrapper">
+        <i class="bi bi-person-badge-fill"></i>
+        <input type="text" class="form-input" id="email" placeholder="CTZ-SEED001 or sara@citizen.pk" autocomplete="username">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <div class="input-wrapper">
+        <i class="bi bi-lock-fill"></i>
+        <input type="password" class="form-input" id="password" placeholder="Enter password">
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+      <label style="display:flex;align-items:center;gap:7px;font-size:13px;color:#6b7a99;cursor:pointer">
+        <input type="checkbox" checked style="accent-color:#e8410a"> Remember me
+      </label>
+      <a href="#" style="color:#e8410a;font-size:13px;font-weight:600;text-decoration:none">Forgot password?</a>
+    </div>
+    <button class="login-btn" onclick="handleLogin()" id="loginBtn">
+      <span id="btnText">Sign In</span>
+      <div class="spinner" id="spinner"></div>
+      <i class="bi bi-arrow-right-circle-fill" id="btnIcon"></i>
+    </button>
+    <div id="demoCreds" style="display:none;margin-top:16px;padding:12px;border-radius:12px;background:#f8fafd;border:1px solid #e0e6f0;font-size:12px;color:#6b7a99;line-height:1.6">
+      <strong style="color:#0d1f3c">Demo accounts (Neon / demo mode)</strong><br>
+      Admin: ADM-SEED001 · admin@rescue.pk · admin123<br>
+      Citizen: CTZ-SEED001 · sara@citizen.pk · user123<br>
+      Rescue: RSC-SEED001 · usman@rescue.pk · rescue123<br>
+      Volunteer: VOL-SEED001 · zara@volunteer.pk · vol123
+    </div>
+    <div class="divider">or</div>
+    <div class="register-link">
+      Don't have an account? <a href="/register.html">Register Here</a>
+    </div>
+  </div>
+</div>
+<script>
+let selectedLoginRole = 'admin';
+
+function selectRole(el, role) {
+  selectedLoginRole = role;
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function getSelectedLoginRole() {
+  const selected = document.querySelector('.role-btn.selected');
+  return selected?.dataset?.role || selectedLoginRole || 'admin';
+}
+
+async function handleLogin() {
+  const identifier = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value.trim();
+  const role = getSelectedLoginRole();
+  const errorMsg = document.getElementById('errorMsg');
+  const spinner = document.getElementById('spinner');
+  const btnIcon = document.getElementById('btnIcon');
+  const btnText = document.getElementById('btnText');
+
+  errorMsg.style.display = 'none';
+  if (!identifier || !password) {
+    errorMsg.style.display = 'flex';
+    document.getElementById('errorText').textContent = 'Please enter your Member ID or email and password.';
+    return;
+  }
+
+  spinner.style.display = 'block';
+  btnIcon.style.display = 'none';
+  btnText.textContent = 'Signing in…';
+
+  try {
+    const response = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, password, role })
+    });
+    const result = await response.json();
+
+    spinner.style.display = 'none';
+    btnIcon.style.display = 'block';
+    btnText.textContent = 'Sign In';
+
+    if (response.ok && result.success) {
+      btnText.textContent = '✓ Success!';
+      localStorage.setItem('userRole', result.role);
+      localStorage.setItem('userEmail', result.email || identifier);
+      localStorage.setItem('userLoginId', result.loginId || '');
+      localStorage.setItem('userFullname', result.fullname || identifier);
+      setTimeout(() => { window.location.href = result.redirect || '/dashboard.html'; }, 700);
+    } else {
+      errorMsg.style.display = 'flex';
+      document.getElementById('errorText').textContent = result.error || 'Login failed. Please try demo credentials.';
+    }
+  } catch (error) {
+    spinner.style.display = 'none';
+    btnIcon.style.display = 'block';
+    btnText.textContent = 'Sign In';
+    errorMsg.style.display = 'flex';
+    document.getElementById('errorText').textContent = 'Server error. Make sure npm start is running.';
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleLogin();
+});
+
+// Show demo credentials on double-click on the app title
+document.querySelectorAll('.hero-title').forEach(el => {
+  el.addEventListener('dblclick', () => {
+    const demoBox = document.getElementById('demoCreds');
+    demoBox.style.display = demoBox.style.display === 'none' ? 'block' : 'none';
+  });
+});
+</script>
+</body>
+</html>
