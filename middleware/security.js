@@ -1,0 +1,83 @@
+/** HTTP hardening: headers, cross-site request protection, rate limits, error responses. */
+const helmet = require('helmet');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const config = require('../config');
+const logger = require('../utils/logger');
+const { HttpError } = require('../utils/validators');
+
+const headers = [
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: false,
+      // Everything is served by this app: no CDN, no inline scripts or styles.
+      directives: {
+        defaultSrc: ["'none'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], fontSrc: ["'self'"],
+        imgSrc: ["'self'", 'data:', 'blob:'], connectSrc: ["'self'"], formAction: ["'self'"],
+        baseUri: ["'none'"], frameAncestors: ["'none'"],
+        ...(config.secureCookies ? { upgradeInsecureRequests: [] } : {})
+      }
+    },
+    strictTransportSecurity: config.secureCookies,
+    referrerPolicy: { policy: 'no-referrer' }
+  }),
+  (req, res, next) => {
+    res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(), payment=()');
+    next();
+  }
+];
+
+/** Second layer behind the SameSite cookie: refuse writes that come from another site. */
+function sameOriginOnly(req, res, next) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const site = req.get('sec-fetch-site');
+  const origin = req.get('origin');
+  let allowed = true;
+  if (site) allowed = site === 'same-origin' || site === 'none';
+  else if (origin) {
+    try { allowed = new URL(origin).host === req.get('host'); } catch { allowed = false; }
+  }
+  if (!allowed) return next(new HttpError(403, 'Cross-site request refused.'));
+  const hasBody = req.headers['transfer-encoding'] !== undefined || Number(req.headers['content-length']) > 0;
+  if (hasBody && !req.is('application/json')) return next(new HttpError(415, 'Send JSON.'));
+  next();
+}
+
+const limiter = (minutes, limit, message, extra = {}) => rateLimit({
+  windowMs: minutes * 60_000, limit, standardHeaders: 'draft-7', legacyHeaders: false,
+  handler: (req, res) => res.status(429).json({ error: message }), ...extra
+});
+
+const createLimits = () => ({
+  api: limiter(1, 300, 'Too many requests. Wait a minute and try again.'),
+  // Failed attempts only, counted per address and account.
+  login: limiter(15, 8, 'Too many failed sign-ins. Try again in 15 minutes.', {
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${String(req.body.identifier || '').trim().toLowerCase().slice(0, 254)}`
+  }),
+  // Stops one address from trying a single password against many accounts.
+  loginByAddress: limiter(15, 40, 'Too many failed sign-ins. Try again in 15 minutes.', { skipSuccessfulRequests: true }),
+  register: limiter(60, 20, 'Too many sign-ups from this address. Try again later.'),
+  password: limiter(15, 8, 'Too many attempts. Try again in 15 minutes.', {
+    skipSuccessfulRequests: true, keyGenerator: (req) => `user:${req.user.id}`
+  })
+});
+
+// Errors raised by constraints and triggers are translated, never echoed.
+const DB_ERRORS = {
+  23505: [409, 'That already exists or was just taken by someone else.'],
+  23503: [400, 'A linked record no longer exists.'],
+  23514: [400, 'One of the values is not allowed.'],
+  '22P02': [400, 'One of the values is not valid.']
+};
+
+function errorHandler(err, req, res, next) {
+  if (res.headersSent) return next(err);
+  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  if (DB_ERRORS[err.code]) return res.status(DB_ERRORS[err.code][0]).json({ error: DB_ERRORS[err.code][1] });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That upload is too large.' });
+  if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: 'The request could not be read.' });
+  logger.error('Unhandled error', { method: req.method, path: req.path, message: err.message, stack: err.stack });
+  res.status(500).json({ error: 'Something went wrong on the server. Please try again.' });
+}
+
+module.exports = { headers, sameOriginOnly, createLimits, errorHandler };

@@ -1,61 +1,29 @@
-/**
- * Configuration Module
- * Centralized configuration for the application
- */
+/** Configuration: the only place that reads environment variables. */
+require('dotenv').config({ quiet: true });
 
-require('dotenv').config();
+const env = process.env;
+const flag = (value, fallback) => (value === undefined || value === '' ? fallback : /^(1|true|yes)$/i.test(value));
+const isProduction = env.NODE_ENV === 'production';
+const databaseUrl = env.DATABASE_URL || null;
 
-const config = {
-  // Server Configuration
-  port: process.env.PORT || 3001,
-  nodeEnv: process.env.NODE_ENV || 'development',
-  
-  // Database Configuration
-  database: {
-    connectionString: process.env.DATABASE_URL || null,
-    ssl: {
-      rejectUnauthorized: false
-    },
-    poolMax: 20,
-    poolIdleTimeout: 30000,
-    poolConnectionTimeout: 2000
-  },
-  
-  // Security Configuration
-  session: {
-    secret: process.env.SESSION_SECRET || 'your_secret_key_here'
-  },
-  
-  // Role Configuration
-  roles: {
-    ADMIN: 'Admin',
-    CITIZEN: 'Citizen',
-    RESCUE_TEAM: 'Rescue Team',
-    VOLUNTEER: 'Volunteer'
-  },
-  
-  // Role Prefixes for ID Generation
-  rolePrefixes: {
-    'Admin': 'ADM',
-    'Citizen': 'CTZ',
-    'Volunteer': 'VOL',
-    'Rescue Team': 'RSC'
-  },
-  
-  // UI to Database Role Mapping
-  uiRoleMapping: {
-    'admin': 'Admin',
-    'citizen': 'Citizen',
-    'rescue': 'Rescue Team',
-    'volunteer': 'Volunteer'
-  },
-  
-  // Application Settings
-  app: {
-    name: 'Smart Disaster Rescue System',
-    version: '1.0.0',
-    maxJsonSize: '10mb'
-  }
+module.exports = {
+  isProduction,
+  port: Number(env.PORT) || 3001,
+  // Development is reachable from this computer only; production from the network.
+  host: env.HOST || (isProduction ? '0.0.0.0' : '127.0.0.1'),
+  openBrowser: flag(env.OPEN_BROWSER, !isProduction),
+  // Number of reverse proxies in front of the app (Render, Railway, Nginx = 1).
+  trustProxy: Number(env.TRUST_PROXY) || 0,
+  // Secure cookies need HTTPS. Turn off only for production over plain HTTP.
+  secureCookies: flag(env.COOKIE_SECURE, isProduction),
+
+  databaseUrl,
+  databaseSsl: (env.DATABASE_SSL || '').toLowerCase(),
+  // Demo accounts have publicly known passwords, so a real database must opt in.
+  seedDemo: flag(env.SEED_DEMO, !databaseUrl && !isProduction),
+  adminEmail: (env.ADMIN_EMAIL || '').trim().toLowerCase(),
+  adminPassword: env.ADMIN_PASSWORD || '',
+
+  sessionHours: 12,
+  rememberDays: 7
 };
-
-module.exports = config;

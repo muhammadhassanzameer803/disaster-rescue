@@ -2,231 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Smart Disaster Rescue — Register</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-<style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  font-family: 'DM Sans', sans-serif;
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 24px 16px;
-  background: #0d1f3c;
-}
-.card {
-  width: 100%;
-  max-width: 520px;
-  border-radius: 24px;
-  background: #fff;
-  padding: 36px;
-  box-shadow: 0 24px 70px rgba(0,0,0,.16);
-  max-height: calc(100vh - 48px);
-  overflow-y: auto;
-}
-.title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: #0d1f3c; margin-bottom: 10px; }
-.subtitle { color: #6b7a99; margin-bottom: 24px; line-height: 1.5; }
-.role-hint { font-size: 12px; color: #6b7a99; margin-top: 6px; }
-.form-group { margin-bottom: 16px; }
-.form-label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: #6b7a99; text-transform: uppercase; letter-spacing: .8px; }
-.form-input, .form-select { width: 100%; padding: 14px 16px; border: 1.5px solid #e0e6f0; border-radius: 14px; font-size: 14px; color: #0d1f3c; background: #f8fafd; }
-.form-select { appearance: none; }
-.button-primary { width: 100%; padding: 14px; border: none; border-radius: 14px; background: linear-gradient(135deg, #e8410a, #c13505); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
-.button-primary:hover { opacity: .98; }
-.link-row { margin-top: 24px; font-size: 13px; color: #6b7a99; text-align: center; }
-.link-row a { color: #e8410a; text-decoration: none; font-weight: 700; }
-.error-msg { display: none; align-items: center; gap: 8px; margin-bottom: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid #ffd4c6; background: #fff0ec; color: #e8410a; font-size: 13px; }
-.success-msg { display: none; margin-bottom: 18px; padding: 14px; border-radius: 12px; border: 1px solid #b8ebd4; background: #ecfbf4; color: #0d1f3c; font-size: 13px; line-height: 1.5; }
-.success-msg strong { color: #0d9e5a; font-family: 'Syne', sans-serif; font-size: 18px; display: block; margin: 8px 0; }
-.spinner { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.role-panel { border: 1px solid #e0e6f0; border-radius: 14px; padding: 14px; background: #f8fafd; margin-bottom: 8px; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1f3c">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/css/app.css">
+<title>Create an account | Smart Disaster Rescue</title>
+<script type="module" src="/js/register.js"></script>
 </head>
 <body>
-<div class="card">
-  <div class="title">Create your account</div>
-  <div class="subtitle">Each role receives a unique Member ID (CTZ-, VOL-, RSC-) stored in Neon PostgreSQL. Save it after registration.</div>
-  <div class="error-msg" id="errorMsg"><i class="bi bi-exclamation-circle-fill"></i><span id="errorText"></span></div>
-  <div class="success-msg" id="successMsg"></div>
-  <div class="form-group">
-    <label class="form-label">Full Name</label>
-    <input type="text" id="fullname" class="form-input" placeholder="Enter your full name">
-  </div>
-  <div class="form-group">
-    <label class="form-label">Email Address</label>
-    <input type="email" id="email" class="form-input" placeholder="you@example.com">
-  </div>
-  <div class="form-group">
-    <label class="form-label">Password</label>
-    <input type="password" id="password" class="form-input" placeholder="Create a password">
-  </div>
-  <div class="form-group">
-    <label class="form-label">Role</label>
-    <select id="role" class="form-select" onchange="updateRoleFields()">
-      <option value="Citizen">Citizen — report emergencies (ID: CTZ-…)</option>
-      <option value="Volunteer">Volunteer — assist on the ground (ID: VOL-…)</option>
-      <option value="Rescue Team">Rescue Team — coordinate rescues (ID: RSC-…)</option>
-    </select>
-    <div class="role-hint" id="roleHint">Citizens need phone and city. Data is saved to Neon DB.</div>
-  </div>
-
-  <div id="citizenFields" class="role-panel">
-    <div class="form-group">
-      <label class="form-label">Phone Number</label>
-      <input type="tel" id="citizenPhone" class="form-input" placeholder="03XXXXXXXXX">
+<div class="auth">
+  <aside class="auth-side">
+    <a class="logo" href="/login.html"><i class="bi bi-life-preserver" aria-hidden="true"></i>Smart Disaster<br>Rescue System</a>
+    <div class="pitch">
+      <h1>Help, sent to the right place.</h1>
+      <p class="lead">Citizens ask for help, administrators send a team, and everyone sees where things stand.</p>
     </div>
-    <div class="form-group">
-      <label class="form-label">City / District</label>
-      <input type="text" id="city" class="form-input" placeholder="e.g. Sukkur, Sindh">
-    </div>
-    <div class="form-group" style="margin-bottom:0">
-      <label class="form-label">CNIC (optional)</label>
-      <input type="text" id="cnic" class="form-input" placeholder="35201-1234567-1">
-    </div>
-  </div>
-
-  <div id="volunteerFields" class="role-panel" style="display:none">
-    <div class="form-group">
-      <label class="form-label">Phone Number</label>
-      <input type="tel" id="volunteerPhone" class="form-input" placeholder="03XXXXXXXXX">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Organization</label>
-      <input type="text" id="organization" class="form-input" placeholder="e.g. Red Crescent, Local NGO">
-    </div>
-    <div class="form-group" style="margin-bottom:0">
-      <label class="form-label">Skills</label>
-      <input type="text" id="skills" class="form-input" placeholder="e.g. First Aid, Logistics, Translation">
-    </div>
-  </div>
-
-  <div id="rescueFields" class="role-panel" style="display:none">
-    <div class="form-group">
-      <label class="form-label">Phone Number</label>
-      <input type="tel" id="rescuePhone" class="form-input" placeholder="03XXXXXXXXX">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Team Name</label>
-      <input type="text" id="teamName" class="form-input" placeholder="e.g. Delta Rescue Unit">
-    </div>
-    <div class="form-group" style="margin-bottom:0">
-      <label class="form-label">Specialization</label>
-      <input type="text" id="specialization" class="form-input" placeholder="e.g. Flood Rescue, Medical Response">
-    </div>
-  </div>
-
-  <button class="button-primary" id="registerBtn" onclick="handleRegister()">
-    <span id="btnText">Register Account</span>
-    <div class="spinner" id="spinner"></div>
-  </button>
-  <div class="link-row">Already have an account? <a href="/login.html">Sign in with Member ID</a></div>
+    <dl class="auth-stats" id="stats" hidden></dl>
+  </aside>
+  <main class="auth-main" id="main">
+    <form class="auth-form wide" id="form">
+      <h2>Create an account</h2>
+      <p class="muted">Already have one? <a href="/login.html">Sign in</a></p>
+      <div class="notice bad" id="error" role="alert" hidden></div>
+      <fieldset class="roles">
+        <legend>I want to</legend>
+        <label><input class="sr-only" type="radio" name="role" value="Citizen" checked><i class="bi bi-person-fill" aria-hidden="true"></i>Ask for help</label>
+        <label><input class="sr-only" type="radio" name="role" value="Volunteer"><i class="bi bi-heart-fill" aria-hidden="true"></i>Volunteer</label>
+        <label><input class="sr-only" type="radio" name="role" value="Rescue Team"><i class="bi bi-people-fill" aria-hidden="true"></i>Join a rescue team</label>
+      </fieldset>
+      <p class="notice" id="approval" hidden>An administrator approves this kind of account before you can sign in.</p>
+      <div class="fields">
+        <div class="field"><label for="fullname">Full name</label><input class="input" id="fullname" name="fullname" autocomplete="name" minlength="2" maxlength="100" required></div>
+        <div class="field half"><label for="email">Email</label><input class="input" id="email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field half"><label for="phone">Phone</label><input class="input" id="phone" name="phone" type="tel" autocomplete="tel" placeholder="03001234567" required></div>
+        <div class="field" data-for="Citizen"><label for="city">City or district</label><input class="input" id="city" name="city" maxlength="100" required></div>
+        <div class="field half" data-for="Volunteer"><label for="organization">Organization</label><input class="input" id="organization" name="organization" maxlength="100" placeholder="Red Crescent" required></div>
+        <div class="field half" data-for="Volunteer"><label for="skills">Skills</label><input class="input" id="skills" name="skills" maxlength="300" placeholder="First aid, driving" required></div>
+        <div class="field half" data-for="Rescue Team"><label for="teamName">Team name</label><input class="input" id="teamName" name="teamName" maxlength="100" required></div>
+        <div class="field half" data-for="Rescue Team"><label for="specialization">Specialization</label><input class="input" id="specialization" name="specialization" maxlength="100" placeholder="Flood rescue" required></div>
+        <div class="field"><label for="password">Password</label>
+          <div class="input-wrap"><input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="pw-hint" required>
+          <button type="button" class="icon-btn" data-toggle-password="password" aria-label="Show password"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
+          <p class="hint" id="pw-hint">At least 8 characters.</p></div>
+      </div>
+      <button class="btn primary block" id="submit">Create account</button>
+    </form>
+  </main>
 </div>
-<script>
-function updateRoleFields() {
-  const role = document.getElementById('role').value;
-  document.getElementById('citizenFields').style.display = role === 'Citizen' ? 'block' : 'none';
-  document.getElementById('volunteerFields').style.display = role === 'Volunteer' ? 'block' : 'none';
-  document.getElementById('rescueFields').style.display = role === 'Rescue Team' ? 'block' : 'none';
-  const hints = {
-    Citizen: 'Citizen accounts receive CTZ- member IDs. Phone and city are required.',
-    Volunteer: 'Volunteer accounts receive VOL- member IDs. Organization and skills are required.',
-    'Rescue Team': 'Rescue accounts receive RSC- member IDs. Team name and specialization are required.'
-  };
-  document.getElementById('roleHint').textContent = hints[role] || '';
-}
-
-async function handleRegister() {
-  const fullname = document.getElementById('fullname').value.trim();
-  const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value.trim();
-  const role = document.getElementById('role').value;
-  const errorMsg = document.getElementById('errorMsg');
-  const successMsg = document.getElementById('successMsg');
-  const errorText = document.getElementById('errorText');
-  const spinner = document.getElementById('spinner');
-  const btnText = document.getElementById('btnText');
-
-  errorMsg.style.display = 'none';
-  successMsg.style.display = 'none';
-
-  let phone = '';
-  let city = '';
-  let cnic = '';
-  let skills = '';
-  let organization = '';
-  let teamName = '';
-  let specialization = '';
-
-  if (role === 'Citizen') {
-    phone = document.getElementById('citizenPhone').value.trim();
-    city = document.getElementById('city').value.trim();
-    cnic = document.getElementById('cnic').value.trim();
-  } else if (role === 'Volunteer') {
-    phone = document.getElementById('volunteerPhone').value.trim();
-    skills = document.getElementById('skills').value.trim();
-    organization = document.getElementById('organization').value.trim();
-  } else {
-    phone = document.getElementById('rescuePhone').value.trim();
-    teamName = document.getElementById('teamName').value.trim();
-    specialization = document.getElementById('specialization').value.trim();
-  }
-
-  if (!fullname || !email || !password || !role) {
-    errorText.textContent = 'Please complete all required fields.';
-    errorMsg.style.display = 'flex';
-    return;
-  }
-
-  if (role === 'Citizen' && (!phone || !city)) {
-    errorText.textContent = 'Citizens must provide phone and city.';
-    errorMsg.style.display = 'flex';
-    return;
-  }
-  if (role === 'Volunteer' && (!phone || !skills || !organization)) {
-    errorText.textContent = 'Volunteers must provide phone, skills, and organization.';
-    errorMsg.style.display = 'flex';
-    return;
-  }
-  if (role === 'Rescue Team' && (!phone || !teamName || !specialization)) {
-    errorText.textContent = 'Rescue teams must provide phone, team name, and specialization.';
-    errorMsg.style.display = 'flex';
-    return;
-  }
-
-  spinner.style.display = 'block';
-  btnText.textContent = 'Saving to Neon…';
-
-  try {
-    const response = await fetch('/api/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullname, email, password, role, phone, city, cnic, skills, organization, teamName, specialization })
-    });
-    const result = await response.json();
-    spinner.style.display = 'none';
-    if (response.ok && result.success) {
-      successMsg.innerHTML = `${result.message}<br>Your unique Member ID:<strong>${result.loginId}</strong>Role: ${result.role}<br><br>Sign in using this ID and the matching role tile.`;
-      successMsg.style.display = 'block';
-      btnText.textContent = 'Registered!';
-      setTimeout(() => { window.location.href = result.redirect || '/login.html'; }, 4500);
-    } else {
-      errorText.textContent = result.error || 'Registration failed. Please try again.';
-      errorMsg.style.display = 'flex';
-      btnText.textContent = 'Register Account';
-    }
-  } catch (error) {
-    spinner.style.display = 'none';
-    errorText.textContent = 'Server error. Please try again later.';
-    errorMsg.style.display = 'flex';
-    btnText.textContent = 'Register Account';
-  }
-}
-
-updateRoleFields();
-</script>
 </body>
 </html>

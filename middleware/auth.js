@@ -1,95 +1,55 @@
-/**
- * Authentication Middleware
- * Handles user authentication and authorization
- */
-
+/** Cookie sessions stored in the database, plus role checks. */
+const crypto = require('crypto');
 const config = require('../config');
+const db = require('../db');
+const { HttpError } = require('../utils/validators');
 
-/**
- * Verify JWT Token (Placeholder for token-based auth)
- * Current implementation uses session-based auth
- */
-function verifyToken(token) {
-  // Implementation for JWT verification if needed
-  return token !== null;
+// The __Host- prefix makes browsers refuse the cookie unless it is Secure and host-only.
+const COOKIE = config.secureCookies ? '__Host-sid' : 'sid';
+const cookieOptions = { httpOnly: true, sameSite: 'strict', secure: config.secureCookies, path: '/' };
+const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
+
+/** Express 4 does not catch rejected promises on its own. */
+const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+
+function readCookie(req) {
+  const entry = (req.headers.cookie || '').split(';').map((part) => part.trim())
+    .find((part) => part.startsWith(`${COOKIE}=`));
+  return entry ? entry.slice(COOKIE.length + 1) : null;
 }
 
-/**
- * Authentication Middleware
- * Verifies user is authenticated
- */
-function authenticate(req, res, next) {
-  const session = req.session || req.body.session;
-
-  if (!session || !session.userId) {
-    return res.status(401).json({ success: false, message: 'Unauthorized: No session found' });
+const loadUser = wrap(async (req, res, next) => {
+  const token = readCookie(req);
+  if (token) {
+    req.sessionHash = sha256(token);
+    // Role and status are read on every request, so a suspension applies at once.
+    req.user = await db.one(
+      `SELECT u.id, u.fullname, u.email, u.role, u.login_id, u.phone, u.team_id, u.availability, t.name AS team_name
+       FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN teams t ON t.id = u.team_id
+       WHERE s.token_hash = $1 AND s.expires_at > NOW() AND u.status = 'Active'`, [req.sessionHash]);
   }
-
-  req.user = session;
   next();
+});
+
+async function startSession(res, userId, remember) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const lifetime = (remember ? config.rememberDays * 24 : config.sessionHours) * 3600_000;
+  await db.query('DELETE FROM sessions WHERE expires_at < NOW()');
+  await db.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)',
+    [sha256(token), userId, new Date(Date.now() + lifetime).toISOString()]);
+  res.cookie(COOKIE, token, remember ? { ...cookieOptions, maxAge: lifetime } : cookieOptions);
 }
 
-/**
- * Role-Based Authorization Middleware
- * @param {string|Array} allowedRoles - Role or array of roles
- */
-function authorize(allowedRoles) {
-  return (req, res, next) => {
-    const userRole = req.user?.role;
-    const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
-
-    if (!roles.includes(userRole)) {
-      return res.status(403).json({
-        success: false,
-        message: `Forbidden: User role '${userRole}' is not authorized`
-      });
-    }
-
-    next();
-  };
+async function endSession(req, res) {
+  if (req.sessionHash) await db.query('DELETE FROM sessions WHERE token_hash = $1', [req.sessionHash]);
+  res.clearCookie(COOKIE, cookieOptions);
 }
 
-/**
- * Error Handler Middleware
- */
-function errorHandler(err, req, res, next) {
-  console.error('Error:', err);
-
-  if (err.code === '23505') {
-    // Unique constraint violation
-    return res.status(400).json({
-      success: false,
-      message: 'Duplicate entry: This record already exists'
-    });
-  }
-
-  if (err.code === '23503') {
-    // Foreign key violation
-    return res.status(400).json({
-      success: false,
-      message: 'Invalid reference: Related record not found'
-    });
-  }
-
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || 'Internal Server Error'
-  });
+function requireAuth(req, res, next) {
+  next(req.user ? undefined : new HttpError(401, 'Please sign in.'));
 }
 
-/**
- * Request Logging Middleware
- */
-function requestLogger(req, res, next) {
-  const timestamp = new Date().toISOString();
-  console.log(`[${timestamp}] ${req.method} ${req.path}`);
-  next();
-}
+const allow = (...roles) => (req, res, next) =>
+  next(roles.includes(req.user.role) ? undefined : new HttpError(403, 'Your role does not allow this action.'));
 
-module.exports = {
-  verifyToken,
-  authenticate,
-  authorize,
-  errorHandler,
-  requestLogger
-};
+module.exports = { wrap, loadUser, startSession, endSession, requireAuth, allow };

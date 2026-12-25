@@ -1,15 +1,29 @@
 {
   "name": "smart-disaster-rescue",
-  "version": "1.0.0",
-  "description": "Smart Disaster Help & Rescue Management System connected to Neon PostgreSQL.",
+  "version": "2.0.0",
+  "description": "Smart Disaster Help & Rescue Management System (Express + PostgreSQL).",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/syne": "^6.0.0",
+    "bootstrap-icons": "^1.13.2",
     "dotenv": "^16.1.4",
     "express": "^4.18.2",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "pg": "^8.11.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "qs": "^6.17.2"
   }
 }

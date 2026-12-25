@@ -21,8 +21,9 @@ SELECT
     di.Severity,
     u.FullName           AS ReportedBy,
     di.StartDate,
-    COUNT(er.RequestID)  AS TotalRequests,
-    COUNT(m.MissionID)   AS TotalMissions
+    -- DISTINCT: the two joins multiply rows
+    COUNT(DISTINCT er.RequestID) AS TotalRequests,
+    COUNT(DISTINCT m.MissionID)  AS TotalMissions
 FROM DisasterIncidents di
 JOIN DisasterTypes     dt ON di.TypeID     = dt.TypeID
 LEFT JOIN Users         u  ON di.ReportedBy = u.UserID
@@ -247,9 +248,9 @@ BEGIN
     SELECT @TeamID = TeamID, @RequestID = RequestID
     FROM Missions WHERE MissionID = @MissionID;
 
-    IF @TeamID IS NULL
+    IF NOT EXISTS (SELECT 1 FROM Missions WHERE MissionID = @MissionID AND Status = 'Active')
     BEGIN
-        RAISERROR('Mission not found.', 16, 1);
+        RAISERROR('Active mission not found.', 16, 1);
         RETURN;
     END
 
@@ -276,7 +277,8 @@ BEGIN
     END TRY
     BEGIN CATCH
         ROLLBACK TRANSACTION;
-        RAISERROR(ERROR_MESSAGE(), 16, 1);
+        -- RAISERROR does not accept a function call, so re-raise the original error
+        THROW;
     END CATCH
 END;
 GO
@@ -412,10 +414,12 @@ SELECT
     dt.TypeName,
     COUNT(di.IncidentID) AS TotalIncidents,
     SUM(di.AffectedPeople) AS TotalAffected,
-    COUNT(er.RequestID) AS TotalRequests
+    SUM(er.Requests) AS TotalRequests
 FROM DisasterTypes dt
 LEFT JOIN DisasterIncidents di ON dt.TypeID     = di.TypeID
-LEFT JOIN EmergencyRequests er ON di.IncidentID = er.IncidentID
+LEFT JOIN (SELECT IncidentID, COUNT(*) AS Requests          -- counted first, so
+           FROM EmergencyRequests GROUP BY IncidentID) er   -- people are not summed twice
+       ON di.IncidentID = er.IncidentID
 GROUP BY dt.TypeName
 ORDER BY TotalAffected DESC;
 

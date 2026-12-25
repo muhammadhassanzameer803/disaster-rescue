@@ -1,6 +1,5 @@
 # Node Modules and Dependencies
 node_modules/
-package-lock.json
 yarn.lock
 
 # Environment Variables

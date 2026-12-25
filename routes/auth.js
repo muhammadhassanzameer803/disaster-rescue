@@ -1,192 +1,114 @@
-/**
- * Authentication Routes
- * Handles user login and registration
- */
-
+/** Sign-up, sign-in, sign-out, profile. */
 const express = require('express');
-const router = express.Router();
-const db = require('../db');
 const config = require('../config');
+const db = require('../db');
+const v = require('../utils/validators');
+const { SELF_REGISTER_ROLES, AVAILABILITY } = require('../constants');
+const { hashPassword, verifyPassword, generateLoginId } = require('../utils/password');
+const { DEMO_ACCOUNTS, usesDemoPassword } = require('../db/seed');
+const { wrap, startSession, endSession, requireAuth, allow } = require('../middleware/auth');
 
-/**
- * POST /api/auth/login
- * Authenticate user with email and password
- */
-router.post('/login', async (req, res) => {
-  try {
-    const { email, password } = req.body;
+module.exports = (limits) => {
+  const router = express.Router();
+  // Compared against when the account is unknown, so timing does not reveal who is registered.
+  const dummyHash = hashPassword('no-such-account');
 
-    if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email and password are required'
-      });
-    }
-
-    // If database is connected, query user from database
-    if (db.isConnected()) {
-      const result = await db.executeQuery(
-        'SELECT * FROM "Users" WHERE email = $1 AND password = $2 LIMIT 1',
-        [email, password]
-      );
-
-      if (result.rows.length === 0) {
-        return res.status(401).json({
-          success: false,
-          message: 'Invalid email or password'
-        });
-      }
-
-      const user = result.rows[0];
-      const roleResult = await db.executeQuery(
-        'SELECT "RoleName" FROM "Roles" WHERE "RoleID" = $1',
-        [user.roleID]
-      );
-
-      const role = roleResult.rows[0]?.RoleName || 'Citizen';
-
-      return res.json({
-        success: true,
-        message: 'Login successful',
-        session: {
-          userId: user.userID,
-          email: user.email,
-          role: role,
-          loginId: user.loginId
-        }
-      });
-    }
-
-    // Demo mode - fallback to demo users
-    const demoUsers = [
-      { email: 'admin@rescue.pk', password: 'admin123', role: 'Admin', userId: 'ADM-123456' },
-      { email: 'sara@citizen.pk', password: 'user123', role: 'Citizen', userId: 'CTZ-123456' },
-      { email: 'usman@rescue.pk', password: 'rescue123', role: 'Rescue Team', userId: 'RSC-123456' }
-    ];
-
-    const user = demoUsers.find(u => u.email === email && u.password === password);
-
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid email or password'
-      });
-    }
-
+  /** What the sign-in page may show before anyone is authenticated. */
+  router.get('/public', wrap(async (req, res) => {
+    const stats = await db.one(`SELECT
+      (SELECT COUNT(*)::int FROM disasters WHERE status = 'Active') AS active_disasters,
+      (SELECT COUNT(*)::int FROM camps WHERE status = 'Active') AS open_camps,
+      (SELECT COALESCE(SUM(occupancy), 0)::int FROM camps WHERE status = 'Active') AS people_sheltered`);
     res.json({
-      success: true,
-      message: 'Login successful (Demo Mode)',
-      session: {
-        userId: user.userId,
-        email: user.email,
-        role: user.role,
-        isDemo: true
-      }
+      stats,
+      demoAccounts: config.seedDemo
+        ? DEMO_ACCOUNTS.map(({ role, email, password }) => ({ role, email, password })) : []
     });
-  } catch (error) {
-    console.error('Login error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Login failed',
-      error: error.message
-    });
-  }
-});
+  }));
 
-/**
- * POST /api/auth/register
- * Register new user
- */
-router.post('/register', async (req, res) => {
-  try {
-    const { email, password, fullName, role } = req.body;
-
-    if (!email || !password || !fullName || !role) {
-      return res.status(400).json({
-        success: false,
-        message: 'All fields are required'
-      });
+  router.post('/login', limits.loginByAddress, limits.login, wrap(async (req, res) => {
+    const identifier = v.text(req.body, 'identifier', 'Email or Member ID', { max: 254 });
+    const { password } = req.body;
+    if (typeof password !== 'string' || !password || password.length > 128) {
+      throw new v.HttpError(400, 'Enter your password.');
     }
+    const user = await db.one(
+      `SELECT id, email, password, role, status FROM users
+       WHERE email = LOWER($1) OR login_id = UPPER($1) LIMIT 1`, [identifier]);
+    const valid = await verifyPassword(password, user ? user.password : await dummyHash);
+    if (!user || !valid) throw new v.HttpError(401, 'Wrong email, Member ID or password.');
 
-    const dbRole = config.uiRoleMapping[role] || 'Citizen';
-
-    if (db.isConnected()) {
-      // Check if user already exists
-      const existingUser = await db.executeQuery(
-        'SELECT * FROM "Users" WHERE email = $1',
-        [email]
-      );
-
-      if (existingUser.rows.length > 0) {
-        return res.status(400).json({
-          success: false,
-          message: 'Email already registered'
-        });
-      }
-
-      // Get role ID
-      const roleResult = await db.executeQuery(
-        'SELECT "RoleID" FROM "Roles" WHERE "RoleName" = $1',
-        [dbRole]
-      );
-
-      if (roleResult.rows.length === 0) {
-        return res.status(400).json({
-          success: false,
-          message: 'Invalid role'
-        });
-      }
-
-      const roleID = roleResult.rows[0].RoleID;
-      const loginId = generateLoginId(dbRole);
-
-      // Create new user
-      const newUser = await db.executeQuery(
-        'INSERT INTO "Users" (email, password, "fullName", "RoleID", "loginId") VALUES ($1, $2, $3, $4, $5) RETURNING *',
-        [email, password, fullName, roleID, loginId]
-      );
-
-      return res.status(201).json({
-        success: true,
-        message: 'Registration successful',
-        session: {
-          userId: newUser.rows[0].userID,
-          email: newUser.rows[0].email,
-          role: dbRole,
-          loginId: loginId
-        }
-      });
+    if (!config.seedDemo && usesDemoPassword(user.email, password)) {
+      throw new v.HttpError(403, 'This account still has the public demo password, so sign-in is blocked. See "First administrator" in the README.');
     }
+    if (user.status === 'Pending') throw new v.HttpError(403, 'Your account is waiting for an administrator to approve it.');
+    if (user.status === 'Suspended') throw new v.HttpError(403, 'This account is suspended. Contact an administrator.');
 
-    // Demo mode registration
-    res.status(201).json({
-      success: true,
-      message: 'Registration successful (Demo Mode)',
-      session: {
-        userId: generateLoginId(dbRole),
-        email: email,
-        role: dbRole,
-        isDemo: true
-      }
-    });
-  } catch (error) {
-    console.error('Registration error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Registration failed',
-      error: error.message
-    });
-  }
-});
+    // Drop the previous session; startSession replaces its cookie.
+    if (req.sessionHash) await db.query('DELETE FROM sessions WHERE token_hash = $1', [req.sessionHash]);
+    await startSession(res, user.id, req.body.remember === true);
+    res.json({ role: user.role });
+  }));
 
-/**
- * Helper function to generate login ID
- */
-function generateLoginId(role) {
-  const prefix = config.rolePrefixes[role] || 'USR';
-  const stamp = Date.now().toString(36).toUpperCase().slice(-5);
-  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
-  return `${prefix}-${stamp}${rand}`;
-}
+  router.post('/register', limits.register, wrap(async (req, res) => {
+    const { body } = req;
+    const role = v.oneOf(body, 'role', 'Role', SELF_REGISTER_ROLES);
+    const only = (name, field, label, max) => (role === name ? v.text(body, field, label, { max }) : null);
+    const user = {
+      fullname: v.text(body, 'fullname', 'Full name', { min: 2, max: 100 }),
+      email: v.email(body),
+      password: v.newPassword(body),
+      phone: v.phone(body),
+      city: only('Citizen', 'city', 'City', 100),
+      organization: only('Volunteer', 'organization', 'Organization', 100),
+      skills: only('Volunteer', 'skills', 'Skills', 300),
+      teamName: only('Rescue Team', 'teamName', 'Team name', 100),
+      specialization: only('Rescue Team', 'specialization', 'Specialization', 100)
+    };
+    // Responders can see citizens' phone numbers and locations, so a person must vet them.
+    const status = role === 'Citizen' ? 'Active' : 'Pending';
+    if (await db.one('SELECT 1 FROM users WHERE email = $1', [user.email])) {
+      throw new v.HttpError(409, 'An account with this email already exists.');
+    }
+    const loginId = generateLoginId(role);
+    await db.query(
+      `INSERT INTO users (fullname, email, password, role, login_id, phone, city, organization, skills, team_name, specialization, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      [user.fullname, user.email, await hashPassword(user.password), role, loginId, user.phone, user.city,
+        user.organization, user.skills, user.teamName, user.specialization, status]);
+    if (status === 'Pending') {
+      await db.query(`INSERT INTO notifications (user_id, title, message, type)
+        SELECT id, 'Account needs approval', $1, 'warning' FROM users WHERE role = 'Admin' AND status = 'Active'`,
+      [`${user.fullname} signed up as ${role}.`]);
+    }
+    res.status(201).json({ loginId, role, status });
+  }));
 
-module.exports = router;
+  router.post('/logout', wrap(async (req, res) => {
+    await endSession(req, res);
+    res.json({ ok: true });
+  }));
+
+  router.get('/me', requireAuth, (req, res) => res.json({ ...req.user, mode: db.mode() }));
+
+  router.patch('/me/availability', requireAuth, allow('Volunteer'), wrap(async (req, res) => {
+    const availability = v.oneOf(req.body, 'availability', 'Availability', AVAILABILITY);
+    await db.query('UPDATE users SET availability = $1 WHERE id = $2', [availability, req.user.id]);
+    res.json({ availability });
+  }));
+
+  router.post('/me/password', requireAuth, limits.password, wrap(async (req, res) => {
+    const next = v.newPassword(req.body, 'newPassword');
+    const { password } = await db.one('SELECT password FROM users WHERE id = $1', [req.user.id]);
+    const current = req.body.currentPassword;
+    if (typeof current !== 'string' || current.length > 128 || !(await verifyPassword(current, password))) {
+      throw new v.HttpError(400, 'Your current password is not correct.');
+    }
+    await db.query('UPDATE users SET password = $1 WHERE id = $2', [await hashPassword(next), req.user.id]);
+    // Anyone else signed in with the old password is signed out.
+    await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [req.user.id, req.sessionHash]);
+    res.json({ ok: true });
+  }));
+
+  return router;
+};
