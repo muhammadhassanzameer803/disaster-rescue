@@ -4,3 +4,6 @@ sql
 test
 *.md
 ADMIN-LOGIN.txt
+docs
+.github
+.vscode

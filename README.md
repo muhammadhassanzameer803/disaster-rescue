@@ -3,7 +3,31 @@
 Citizens ask for help, administrators send a rescue team, and everyone sees where things stand.
 Built for the Advanced DBMS semester project with Node.js, Express and PostgreSQL.
 
-Live: https://disaster-rescue-umber.vercel.app
+[![Tests](https://github.com/muhammadhassanzameer803/disaster-rescue/actions/workflows/test.yml/badge.svg)](https://github.com/muhammadhassanzameer803/disaster-rescue/actions/workflows/test.yml)
+
+**[Open the live site](https://disaster-rescue-umber.vercel.app)** (hosted on Vercel, database on Neon). To look around with sample data, [run it on your computer](#run-it).
+
+![Administrator dashboard with urgent requests and relief camps](docs/screenshots/dashboard.png)
+
+| Missions | Reports |
+|---|---|
+| ![Missions page](docs/screenshots/missions.png) | ![Reports page](docs/screenshots/reports.png) |
+
+| A citizen on a phone | Requests on a phone |
+|---|---|
+| <img src="docs/screenshots/citizen-phone.png" alt="Citizen page on a phone" width="260"> | <img src="docs/screenshots/requests-phone.png" alt="Requests on a phone" width="260"> |
+
+*The screenshots show sample data.*
+
+## What it does
+
+- **Citizens** ask for help, add their position and follow the request until it is closed.
+- **Administrators** assign rescue teams, manage camps and supplies, approve accounts and read reports.
+- **Rescue teams** see their mission and close the case with a note and a photo.
+- **Volunteers** say when they are available and help with requests nobody has taken yet.
+- **The database** does its share: triggers deploy and free teams, warn about full camps and record every status change.
+
+**Built with:** Node.js, Express, PostgreSQL (Neon), plain HTML, CSS and JavaScript, Vercel.
 
 ## Run it
 
@@ -78,7 +102,8 @@ Set `NODE_ENV=production`, serve over HTTPS, set `TRUST_PROXY=1` behind a proxy,
 Without `DATABASE_URL` the app refuses to start in production, because demo mode would lose emergency requests.
 
 **Vercel with Neon.** `vercel.json` and `serverless.js` are ready. In the Vercel project set `DATABASE_URL` (Neon's pooled
-address), `ADMIN_EMAIL` and `ADMIN_PASSWORD` for Production, then run `vercel deploy --prod`. The proxy setting and HTTPS-only
+address), `ADMIN_EMAIL` and `ADMIN_PASSWORD` for Production, then deploy.
+Every push to `main` is published automatically. The proxy setting and HTTPS-only
 cookies are automatic there. `regions` in `vercel.json` should be the one nearest to the Neon database.
 
 ## Database
@@ -114,14 +139,9 @@ npm test
 
 They run the real API on the embedded PostgreSQL and cover access control, accounts, missions, limits, hosting and the version 1 upgrade.
 
-## Viva preparation
+GitHub runs them on every push to `main` and on every pull request.
 
-**Which DBMS concepts are used?** Primary and foreign keys, `CHECK`, `UNIQUE` and `NOT NULL` constraints, joins, views, triggers, transactions, row locks, partial unique indexes and normalisation.
+## More
 
-**How far is the design normalised?** Supplies, missions and notifications have their own tables, and teams are referenced by ID. `requests.citizen_name` is deliberately stored, because staff log calls for people without an account. `users.team_name` keeps what the person typed at sign-up until an admin approves them.
-
-**What happens when a team is assigned?** In one transaction, the app locks the request and the team, checks that they are pending and available, and inserts the mission. `trg_mission_sync` then deploys the team, moves the request to in progress and notifies the citizen. If any step fails, everything rolls back.
-
-**Two administrators assign the same request at once?** `SELECT ... FOR UPDATE` makes the second wait. It then sees the request is no longer pending and gets an error. The partial unique index is a second guarantee.
-
-**Why sub-queries in `vw_disaster_summary`?** Joining requests and missions side by side multiplies the rows, so `COUNT` would be too high.
+- [Code structure and rules](docs/CODE_STRUCTURE.md)
+- [Viva preparation](docs/VIVA.md)
