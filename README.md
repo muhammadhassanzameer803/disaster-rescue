@@ -3,6 +3,8 @@
 Citizens ask for help, administrators send a rescue team, and everyone sees where things stand.
 Built for the Advanced DBMS semester project with Node.js, Express and PostgreSQL.
 
+Live: https://disaster-rescue-umber.vercel.app
+
 ## Run it
 
 Needs Node.js 20 or newer.

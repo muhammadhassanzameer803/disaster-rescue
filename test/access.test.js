@@ -77,3 +77,12 @@ test('bad input gives a readable 400, never a database error', async () => {
     assert.doesNotMatch(res.body.error, /constraint|relation|syntax|column/i);
   }
 });
+
+test('page scripts are served as written, and a form can never put a password in the address', async () => {
+  // Without this file Vercel's build rewrites the browser modules to CommonJS, which browsers cannot run.
+  assert.equal(require('../frontend/js/package.json').type, 'module');
+  assert.match((await anonymous('GET', '/js/login.js')).body.toString(), /^import /);
+  for (const page of ['login', 'register']) {
+    assert.match((await anonymous('GET', `/${page}.html`)).body.toString(), /<form[^>]* method="post"/);
+  }
+});
