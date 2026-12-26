@@ -66,17 +66,22 @@ Volunteers and rescue members can see citizens' phone numbers, so an administrat
 - Every API route checks the session and role on the server.
 - All SQL is parameterised, input is validated, and `CHECK` constraints back it up.
 - The page escapes all user text, and a strict Content Security Policy blocks inline and third-party scripts.
-- Sign-in, sign-up and the API are rate limited. The counters are per process, so running several instances needs a shared store.
+- Sign-in, sign-up and the API are rate limited. Sign-in, sign-up, password and new-request counters live in the database, so they hold across restarts and several instances.
 - Photos must be real JPEG, PNG or WebP files under 2 MB. The browser removes their location data before upload.
 - Database TLS certificates are verified. If the database is unreachable the app refuses to start instead of losing requests.
 
 ### Going live
 
 Set `NODE_ENV=production`, serve over HTTPS, set `TRUST_PROXY=1` behind a proxy, and leave `SEED_DEMO` off.
+Without `DATABASE_URL` the app refuses to start in production, because demo mode would lose emergency requests.
+
+**Vercel with Neon.** `vercel.json` and `serverless.js` are ready. In the Vercel project set `DATABASE_URL` (Neon's pooled
+address), `ADMIN_EMAIL` and `ADMIN_PASSWORD` for Production, then run `vercel deploy --prod`. The proxy setting and HTTPS-only
+cookies are automatic there. `regions` in `vercel.json` should be the one nearest to the Neon database.
 
 ## Database
 
-Tables: `users`, `sessions`, `disasters`, `disaster_audit_log`, `requests`, `missions`, `teams`, `camps`, `supplies`, `notifications`.
+Tables: `users`, `sessions`, `disasters`, `disaster_audit_log`, `requests`, `missions`, `teams`, `camps`, `supplies`, `notifications`, `rate_limits`.
 
 ```
 users      1 ──< requests, sessions, notifications
@@ -105,7 +110,7 @@ The `sql/` folder holds the separate **SQL Server** version of the design, with 
 npm test
 ```
 
-They run the real API on the embedded PostgreSQL and cover access control, accounts, missions and the version 1 upgrade.
+They run the real API on the embedded PostgreSQL and cover access control, accounts, missions, limits, hosting and the version 1 upgrade.
 
 ## Viva preparation
 

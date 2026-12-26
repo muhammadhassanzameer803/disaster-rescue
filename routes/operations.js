@@ -1,4 +1,4 @@
-/** Disasters, emergency requests and missions. */
+/** Changes to disasters, emergency requests and missions. Reading them is in lists.js. */
 const express = require('express');
 const db = require('../db');
 const v = require('../utils/validators');
@@ -9,11 +9,6 @@ const router = express.Router();
 const RESPONDERS = ['Admin', 'Rescue Team', 'Volunteer'];
 
 // ─── Disasters ───────────────────────────────────────────────
-
-router.get('/disasters', wrap(async (req, res) => {
-  res.json(await db.query(`SELECT id, title, type, location, severity, affected_people, description, status, created_at
-    FROM disasters ORDER BY created_at DESC LIMIT 500`));
-}));
 
 router.post('/disasters', allow('Admin', 'Rescue Team'), wrap(async ({ body, user }, res) => {
   const [row] = await db.query(
@@ -35,20 +30,6 @@ router.patch('/disasters/:id', allow('Admin'), wrap(async ({ body, params }, res
 }));
 
 // ─── Emergency requests ──────────────────────────────────────
-
-router.get('/requests', wrap(async ({ user }, res) => {
-  const own = user.role === 'Citizen';
-  res.json(await db.query(
-    `SELECT r.id, r.citizen_name, r.contact_phone, r.request_type, r.location, r.priority, r.description, r.status,
-            r.created_at, r.resolved_by, r.resolution_note, r.resolved_at, r.resolution_photo IS NOT NULL AS has_photo,
-            r.disaster_id, d.title AS disaster_title, m.team_id, t.name AS team_name
-     FROM requests r
-     LEFT JOIN disasters d ON d.id = r.disaster_id
-     LEFT JOIN missions m ON m.request_id = r.id AND m.status = 'Active'
-     LEFT JOIN teams t ON t.id = m.team_id
-     ${own ? 'WHERE r.user_id = $1' : ''}
-     ORDER BY r.created_at DESC LIMIT 500`, own ? [user.id] : []));
-}));
 
 router.post('/requests', wrap(async ({ body, user }, res) => {
   // A citizen always files as themselves; staff may log a call for someone else.
@@ -103,10 +84,6 @@ router.patch('/requests/:id/cancel', allow('Admin', 'Citizen'), wrap(async ({ pa
 }));
 
 // ─── Missions ────────────────────────────────────────────────
-
-router.get('/missions', allow('Admin', 'Rescue Team'), wrap(async (req, res) => {
-  res.json(await db.query('SELECT * FROM vw_mission_overview ORDER BY started_at DESC LIMIT 500'));
-}));
 
 router.post('/missions', allow('Admin'), wrap(async ({ body, user }, res) => {
   const requestId = v.id(body.requestId, 'Request');

@@ -25,8 +25,12 @@ async function createPostgres() {
   const ssl = config.databaseSsl === 'disable' || (isLocal && config.databaseSsl !== 'require')
     ? false : { rejectUnauthorized: true };
   const pool = new Pool({
-    connectionString: url.toString(), ssl, max: 10,
-    idleTimeoutMillis: 30_000, connectionTimeoutMillis: 15_000, statement_timeout: 15_000
+    connectionString: url.toString(), ssl,
+    // Each Vercel instance has its own pool, so it keeps few connections and drops them soon.
+    max: config.onVercel ? 5 : 10, idleTimeoutMillis: config.onVercel ? 5_000 : 30_000,
+    // query_timeout is kept by this client. statement_timeout would be sent while connecting,
+    // and connection poolers (PgBouncer, Neon's "-pooler" address) can refuse that.
+    connectionTimeoutMillis: 15_000, query_timeout: 15_000
   });
   // Without this handler a dropped idle connection would crash the process.
   pool.on('error', (error) => logger.warn('Idle database connection lost', { message: error.message }));
@@ -83,9 +87,16 @@ async function migrate() {
 }
 
 async function init() {
+  // Demo mode forgets everything on restart, so a live site must never fall into it.
+  if (config.isProduction && !config.databaseUrl) throw new Error('DATABASE_URL is required in production.');
   driver = config.databaseUrl ? await createPostgres() : await createEmbedded();
-  await migrate();
-  await require('./seed')(module.exports);
+  try {
+    await migrate();
+    await require('./seed')(module.exports);
+  } catch (error) {
+    await module.exports.close().catch(() => {});
+    throw error;
+  }
   return driver.mode;
 }
 
@@ -96,5 +107,5 @@ module.exports = {
   /** Runs work(query) atomically: any throw rolls everything back. */
   transaction: (work) => driver.transaction(work),
   mode: () => driver && driver.mode,
-  close: async () => { if (driver) await driver.close(); driver = null; }
+  close: async () => { const old = driver; driver = null; if (old) await old.close(); }
 };

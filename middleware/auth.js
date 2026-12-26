@@ -35,6 +35,7 @@ async function startSession(res, userId, remember) {
   const token = crypto.randomBytes(32).toString('base64url');
   const lifetime = (remember ? config.rememberDays * 24 : config.sessionHours) * 3600_000;
   await db.query('DELETE FROM sessions WHERE expires_at < NOW()');
+  await db.query('DELETE FROM rate_limits WHERE reset_at < NOW()');
   await db.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)',
     [sha256(token), userId, new Date(Date.now() + lifetime).toISOString()]);
   res.cookie(COOKIE, token, remember ? { ...cookieOptions, maxAge: lifetime } : cookieOptions);

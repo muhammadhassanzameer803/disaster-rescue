@@ -39,9 +39,9 @@ const urgency = (a, b) => LEVELS.indexOf(b.priority) - LEVELS.indexOf(a.priority
 // ─── Loading ─────────────────────────────────────────────────
 
 async function load(force = false) {
-  const lists = ['disasters', 'requests', 'missions', 'teams', 'volunteers', 'camps', 'supplies', 'users', 'reports'].filter(may);
   try {
-    await Promise.all([...lists, 'notifications'].map(async (name) => { data[name] = await api(`/${name}`); }));
+    // One call: the server sends exactly the lists this role may see.
+    Object.assign(data, await api('/data'));
   } catch (error) {
     if (error.status === 401) return location.replace('/login.html');
     if (force || !lastDrawn) toast(error.message, true);

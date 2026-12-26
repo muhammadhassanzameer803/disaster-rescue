@@ -24,7 +24,8 @@ form.addEventListener('submit', (event) => {
 });
 passwordToggles();
 
-showPublicInfo().then(({ demoAccounts }) => {
+showPublicInfo().then(({ demoAccounts, signedIn }) => {
+  if (signedIn) { location.replace('/dashboard.html'); return; }
   if (!demoAccounts.length) return;
   const grid = document.getElementById('demo-grid');
   render(grid, demoAccounts.map((account, i) => html`<button type="button" class="btn" data-demo="${i}">${account.role}</button>`));

@@ -21,6 +21,7 @@ module.exports = (limits) => {
       (SELECT COALESCE(SUM(occupancy), 0)::int FROM camps WHERE status = 'Active') AS people_sheltered`);
     res.json({
       stats,
+      signedIn: Boolean(req.user),
       demoAccounts: config.seedDemo
         ? DEMO_ACCOUNTS.map(({ role, email, password }) => ({ role, email, password })) : []
     });
@@ -46,6 +47,7 @@ module.exports = (limits) => {
 
     // Drop the previous session; startSession replaces its cookie.
     if (req.sessionHash) await db.query('DELETE FROM sessions WHERE token_hash = $1', [req.sessionHash]);
+    await Promise.all([limits.loginByAddress.forgive(req), limits.login.forgive(req)]);
     await startSession(res, user.id, req.body.remember === true);
     res.json({ role: user.role });
   }));
@@ -107,6 +109,7 @@ module.exports = (limits) => {
     await db.query('UPDATE users SET password = $1 WHERE id = $2', [await hashPassword(next), req.user.id]);
     // Anyone else signed in with the old password is signed out.
     await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [req.user.id, req.sessionHash]);
+    await limits.password.forgive(req);
     res.json({ ok: true });
   }));
 

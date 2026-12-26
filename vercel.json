@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "builds": [
+    {
+      "src": "serverless.js",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "frontend/**",
+          "db/migrations/**",
+          "node_modules/bootstrap-icons/package.json",
+          "node_modules/bootstrap-icons/font/**",
+          "node_modules/@fontsource-variable/dm-sans/**",
+          "node_modules/@fontsource-variable/syne/**"
+        ]
+      }
+    }
+  ],
+  "routes": [{ "src": "/(.*)", "dest": "/serverless.js" }]
+}
