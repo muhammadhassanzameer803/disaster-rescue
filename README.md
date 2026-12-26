@@ -103,8 +103,10 @@ Without `DATABASE_URL` the app refuses to start in production, because demo mode
 
 **Vercel with Neon.** `vercel.json` and `serverless.js` are ready. In the Vercel project set `DATABASE_URL` (Neon's pooled
 address), `ADMIN_EMAIL` and `ADMIN_PASSWORD` for Production, then deploy.
-Every push to `main` is published automatically. The proxy setting and HTTPS-only
-cookies are automatic there. `regions` in `vercel.json` should be the one nearest to the Neon database.
+The proxy setting and HTTPS-only cookies are automatic there. `regions` in `vercel.json` should be the one
+nearest to the Neon database.
+
+The Vercel project is connected to this repository, so every push to `main` updates the live site by itself.
 
 ## Database
 
